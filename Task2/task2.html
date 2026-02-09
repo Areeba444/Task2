@@ -1,0 +1,278 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Archery Task 2</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        /* GAME AREA */
+        .area {
+            width: 100vw;
+            height: 100vh;
+            background-image: url("bg.png");
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        /* SCORE & TIMER */
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: lightgoldenrodyellow;
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            gap: 30px;
+        }
+
+        /* GAME OVER MESSAGE */
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: darkred;
+            font-size: 48px;
+            font-weight: bold;
+            display: none;
+            text-shadow: 2px 2px 5px black;
+        }
+
+        /* OBJECTS */
+        .bow,
+        .arrow,
+        .target {
+            position: absolute;
+        }
+
+        .bow {
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%) rotate(45deg);
+        }
+
+            .bow img {
+                width: 120px;
+            }
+
+        .arrow {
+            left: 140px;
+            top: 50%;
+            transform: translateY(-50%) rotate(45deg);
+            display: none;
+        }
+
+            .arrow img {
+                width: 80px;
+            }
+
+        .target {
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+            .target img {
+                width: 110px;
+            }
+
+        .restart-btn {
+            position: absolute;
+            top: 80%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            font-size: 20px;
+            background:green;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="area">
+        <div class="hud">
+            <p>Score: <span id="scoreValue">0</span></p>
+            <p>Time: <span id="timeValue">30</span>s</p>
+        </div>
+
+        <div class="bow">
+            <img src="bow-and-arrow.png" />
+        </div>
+
+        <div class="arrow">
+            <img src="arrow.png" />
+        </div>
+
+        <div class="target">
+            <img src="target.png" />
+        </div>
+
+        <div class="game-over">Game Over!</div>
+        <button class="restart-btn">Restart</button>
+    </div>
+
+    <script>
+        // DOM elements
+        const arrow = document.querySelector(".arrow");
+        const target = document.querySelector(".target");
+        const scoreValue = document.getElementById("scoreValue");
+        const timeValue = document.getElementById("timeValue");
+        const bow = document.querySelector(".bow");
+        const gameOverText = document.querySelector(".game-over");
+        const restartBtn = document.querySelector(".restart-btn");
+
+        // Game state
+        let score = 0;
+        let timeLeft = 30; // seconds
+        let gameOver = false;
+
+        // Bow & Arrow
+        let bowY = window.innerHeight / 2;
+        let arrowX = 140;
+        let arrowY = bowY;
+        let arrowInterval = null;
+        let isFlying = false;
+        const bowStep = 40; // pixels per arrow key press
+
+        // Target
+        let targetY = window.innerHeight / 2;
+        let targetDirection = 1;
+        const targetSpeed = 2;
+        let targetInterval = null;
+
+        // Start the game
+        function startGame() {
+        score = 0;
+        timeLeft = 30;
+        gameOver = false;
+        scoreValue.innerText = score;
+        timeValue.innerText = timeLeft;
+        gameOverText.style.display = "none";
+        restartBtn.style.display = "none";
+
+        // Target movement
+        targetInterval = setInterval(moveTarget, 20);
+
+        // Timer countdown
+        const timerInterval = setInterval(() => {
+        if (gameOver) {
+        clearInterval(timerInterval);
+        return;
+        }
+        timeLeft--;
+        timeValue.innerText = timeLeft;
+        if (timeLeft <= 0) {
+        endGame();
+        }
+        }, 1000);
+        }
+
+        function endGame() {
+        gameOver = true;
+        clearInterval(targetInterval);
+        stopArrow();
+        gameOverText.style.display = "block";
+        restartBtn.style.display = "block";
+        }
+
+        function moveTarget() {
+        targetY += targetSpeed * targetDirection;
+
+        if (targetY <= 0 || targetY + target.offsetHeight >= window.innerHeight) {
+        targetDirection *= -1;
+        }
+
+        target.style.top = targetY + "px";
+        }
+
+        function shootArrow() {
+        if (isFlying || gameOver) return;
+
+        isFlying = true;
+        arrow.style.display = "block";
+        arrowX = 140;
+        arrowY = bowY;
+        arrow.style.left = arrowX + "px";
+        arrow.style.top = arrowY + "px";
+
+        arrowInterval = setInterval(moveArrow, 8);
+        }
+
+        function moveArrow() {
+        arrowX += 6;
+        arrow.style.left = arrowX + "px";
+
+        checkHit();
+
+        if (arrowX > window.innerWidth) {
+        stopArrow();
+        }
+        }
+
+        function checkHit() {
+        const arrowRect = arrow.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+
+        const isHit = (
+        arrowRect.right >= targetRect.left &&
+        arrowRect.left <= targetRect.right &&
+        arrowRect.bottom >= targetRect.top &&
+        arrowRect.top <= targetRect.bottom
+        );
+
+        if (isHit) {
+        score++;
+        scoreValue.innerText = score;
+        stopArrow();
+        }
+        }
+
+        function stopArrow() {
+        clearInterval(arrowInterval);
+        arrow.style.display = "none";
+        isFlying = false;
+        }
+
+        // Key controls
+        document.addEventListener("keydown", function(event) {
+        if (gameOver) return;
+
+        if (event.code === "Space") {
+        event.preventDefault();
+        shootArrow();
+        } else if (event.code === "ArrowUp") {
+        bowY -= bowStep;
+        if (bowY < 0) bowY = 0;
+        bow.style.top = bowY + "px";
+        } else if (event.code === "ArrowDown") {
+        bowY += bowStep;
+        if (bowY > window.innerHeight) bowY = window.innerHeight;
+        bow.style.top = bowY + "px";
+        }
+        });
+
+        // Restart button
+        restartBtn.addEventListener("click", () => {
+        startGame();
+        });
+
+        // Initialize
+        startGame();
+    </script>
+</body>
+</html>

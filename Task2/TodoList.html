@@ -1,0 +1,55 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>To-Do List</title>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            
+        }
+
+        li {
+            list-style: none;
+            margin: 8px 0;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: darkolivegreen;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h3>To-Do List</h3>
+
+    <input type="text" id="taskInput" placeholder="Enter task">
+    <button id="addBtn">Add</button>
+
+    <ul id="taskList"></ul>
+
+    <script>
+        $("#addBtn").click(function () 
+    {
+        let task = $("#taskInput").val();
+
+        if (task !== "") {
+        $("#taskList").append(`<li><input type="checkbox"> <span>${task}</span></li>`);
+        $("#taskInput").val("");
+        }
+    });
+
+        // Toggle line-through
+        $("#taskList").on("change", "input[type='checkbox']", function () {
+            $(this).next("span").toggleClass("completed");
+        });
+    </script>
+
+</body>
+</html>
